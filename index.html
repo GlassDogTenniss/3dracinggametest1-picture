@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'"><meta name="theme-color" content="#14171c"><title>潮界 撮影画像ビューア</title>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'"><meta name="theme-color" content="#14171c"><title>潮界 画像ビューア</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,sans-serif;background:#14171c;color:#eef1f5}*{box-sizing:border-box}body{margin:0}main{max-width:1100px;margin:auto;padding:12px 12px max(16px,env(safe-area-inset-bottom))}h1{font-size:19px;margin:0}button,input,select{font:inherit;color:inherit;background:#242b34;border:1px solid #48525f;border-radius:8px;padding:10px;min-height:44px}button:disabled{opacity:.4}input[type=password]{width:100%}input[type=checkbox]{min-height:0;accent-color:#87bdff}p{line-height:1.5;margin:8px 0}.row{display:flex;align-items:center;gap:8px;justify-content:space-between}.muted,#status,#name{font-size:13px;color:#b7c2ce;overflow-wrap:anywhere}#login{margin-top:15px;border:1px solid #48525f;padding:14px;border-radius:10px}#folder{flex:1;min-width:0}#stage{height:64dvh;min-height:150px;background:#07090b;display:grid;place-items:center;position:relative;border-radius:8px;overflow:hidden;touch-action:pan-y pinch-zoom}#photo{width:100%;height:100%;object-fit:contain;min-height:0;min-width:0;-webkit-user-drag:none;user-select:none}#message{position:absolute;padding:12px;text-align:center;pointer-events:none}#files{width:100%}.nav{margin-top:9px}.nav button{min-width:80px}.primary{background:#295b89}[hidden]{display:none!important}@media(orientation:landscape) and (max-height:600px){#stage{height:57dvh}main{padding:5px 10px}}
 </style></head><body><main>
-<div class="row"><h1>潮界 / 撮影画像ビューア</h1><button id="logout" hidden>切断</button></div>
-<section id="login"><p>GitHubの読み取り専用トークンで接続</p><p class="muted">3DactiongamemakingTest / debug/remote-capture</p><form id="auth"><label for="token">GitHub トークン</label><input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required><p><label><input id="remember" type="checkbox"> この端末にトークンを保存する</label></p><p class="muted">保存を選ぶとブラウザ内に記録されます。同じ github.io オリジンの他のページからもアクセスできるため、信頼できる自分の端末だけで使用してください。「切断」で削除できます。</p><button id="connect" class="primary" type="submit">画像を読み込む</button></form></section>
+<div class="row"><h1>潮界 / 画像ビューア</h1><button id="logout" hidden>切断</button></div>
+<section id="login"><p>GitHubの読み取り専用トークンで接続</p><p class="muted">3DactiongamemakingTest / main<br>撮影画像：debug/remote-capture<br>設定画：docs/references</p><form id="auth"><label for="token">GitHub トークン</label><input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required><p><label><input id="remember" type="checkbox"> この端末にトークンを保存する</label></p><p class="muted">保存を選ぶとブラウザ内に記録されます。同じ github.io オリジンの他のページからもアクセスできるため、信頼できる自分の端末だけで使用してください。「切断」で削除できます。</p><button id="connect" class="primary" type="submit">画像を読み込む</button></form></section>
 <p id="status" role="status" aria-live="polite"></p>
-<section id="gallery" hidden><div class="row"><select id="folder" aria-label="撮影フォルダ"></select><button id="refresh">更新</button></div><p class="muted">左右にスワイプして画像切り替え・GIF自動再生</p><div id="stage"><img id="photo" alt="撮影画像" draggable="false" hidden><div id="message"></div></div><div class="row nav"><button id="prev">← 前</button><span id="counter"></span><button id="next">次 →</button></div><p id="name"></p><select id="files" aria-label="画像を選択"></select></section>
+<section id="gallery" hidden><div class="row"><select id="folder" aria-label="画像の種類・フォルダ"></select><button id="refresh">更新</button></div><p class="muted">左右にスワイプして画像切り替え・GIF自動再生</p><div id="stage"><img id="photo" alt="潮界の画像" draggable="false" hidden><div id="message"></div></div><div class="row nav"><button id="prev">← 前</button><span id="counter"></span><button id="next">次 →</button></div><p id="name"></p><select id="files" aria-label="画像を選択"></select></section>
 </main><script>
 'use strict';
-const API='https://api.github.com/repos/GlassDogTenniss/3DactiongamemakingTest',ROOT='debug/remote-capture/',KEY='tide-viewer:3dracinggametest1-picture:read-token:v1';
+const API='https://api.github.com/repos/GlassDogTenniss/3DactiongamemakingTest',SOURCES=[{key:'capture',label:'撮影画像',root:'debug/remote-capture/'},{key:'reference',label:'設定画・資料',root:'docs/references/'}],KEY='tide-viewer:3dracinggametest1-picture:read-token:v1';
 const $=id=>document.getElementById(id),mime={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp'},collator=new Intl.Collator('ja',{numeric:true,sensitivity:'base'});
 let token='',items=[],visible=[],index=0,objectUrl='',epoch=0,viewSeq=0,listAbort=null,imageAbort=null,wantRemember=false;
 const status=s=>$('status').textContent=s;
@@ -17,14 +17,36 @@ function forget(){try{localStorage.removeItem(KEY)}catch(_){}}
 function releaseImage(){if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=''}$('photo').removeAttribute('src');$('photo').hidden=true}
 async function request(path,signal){const r=await fetch(API+path,{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},signal,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});if(!r.ok){const hints={401:'トークンが無効か期限切れです',403:'権限またはAPI利用制限を確認してください',404:'対象リポジトリの Contents: Read-only 権限を確認してください',429:'API利用制限です'};throw new Error('HTTP '+r.status+'：'+(hints[r.status]||'取得できません'))}return r.json()}
 function option(value,label){const o=document.createElement('option');o.value=value;o.textContent=label;return o}
-function getItems(tree){return tree.filter(x=>x.type==='blob'&&typeof x.path==='string'&&x.path.startsWith(ROOT)&&/^[a-f0-9]{40}$/i.test(x.sha)&&Object.hasOwn(mime,x.path.split('.').pop().toLowerCase())).map(x=>({...x,rel:x.path.slice(ROOT.length),group:x.path.slice(ROOT.length).split('/').slice(0,-1).join('/')||'直下'})).sort((a,b)=>collator.compare(a.rel,b.rel))}
+function getItems(tree){
+  return tree.flatMap(x=>{
+    if(x.type!=='blob'||typeof x.path!=='string'||!/^[a-f0-9]{40}$/i.test(x.sha)||!Object.hasOwn(mime,x.path.split('.').pop().toLowerCase()))return [];
+    const source=SOURCES.find(v=>x.path.startsWith(v.root));if(!source)return [];
+    const rel=x.path.slice(source.root.length),dir=rel.split('/').slice(0,-1).join('/');
+    return [{...x,source:source.key,sourceLabel:source.label,rel,dir,group:source.key+':'+dir,label:source.label+' / '+rel}];
+  }).sort((a,b)=>SOURCES.findIndex(v=>v.key===a.source)-SOURCES.findIndex(v=>v.key===b.source)||collator.compare(a.rel,b.rel));
+}
+function folderOptions(all){
+  const out=[{value:'',label:'すべての画像（'+all.length+'枚）'}];
+  for(const source of SOURCES){
+    const subset=all.filter(x=>x.source===source.key);
+    if(!subset.length)continue;
+    out.push({value:source.key,label:source.label+'：すべて（'+subset.length+'枚）'});
+    for(const dir of [...new Set(subset.map(x=>x.dir))].sort(collator.compare)){
+      const count=subset.filter(x=>x.dir===dir).length;
+      out.push({value:source.key+':'+dir,label:'　'+source.label+' / '+(dir||'直下')+'（'+count+'枚）'});
+    }
+  }
+  return out;
+}
+function filterItems(all,group){return all.filter(x=>!group||x.source===group||x.group===group);}
+
 async function refresh(){if(!token)return;const session=epoch,oldGroup=$('folder').value,oldPath=visible[index]?.path;listAbort?.abort();const controller=new AbortController();listAbort=controller;$('refresh').disabled=true;$('connect').disabled=true;status('画像一覧を取得中…');
-try{const data=await request('/git/trees/main?recursive=1',controller.signal);if(session!==epoch||controller.signal.aborted)return;if(!Array.isArray(data.tree)||data.truncated)throw new Error('画像一覧を完全に取得できませんでした');items=getItems(data.tree);if(!items.length)throw new Error('撮影フォルダに画像がありません');const groups=[...new Set(items.map(x=>x.group))];$('folder').replaceChildren(option('','すべての画像'),...groups.map(g=>option(g,g)));$('folder').value=groups.includes(oldGroup)?oldGroup:'';$('login').hidden=true;$('gallery').hidden=false;$('logout').hidden=false;
-let note='';if(wantRemember){try{localStorage.setItem(KEY,token)}catch(_){note='（端末への保存に失敗）'}}else forget();status('取得済み '+items.length+' 枚 / '+new Date().toLocaleTimeString()+note);selectFolder(oldPath)}
+try{const data=await request('/git/trees/main?recursive=1',controller.signal);if(session!==epoch||controller.signal.aborted)return;if(!Array.isArray(data.tree)||data.truncated)throw new Error('画像一覧を完全に取得できませんでした');items=getItems(data.tree);if(!items.length)throw new Error('撮影画像・設定画フォルダに画像がありません');const groups=folderOptions(items);$('folder').replaceChildren(...groups.map(g=>option(g.value,g.label)));$('folder').value=groups.some(g=>g.value===oldGroup)?oldGroup:'';$('login').hidden=true;$('gallery').hidden=false;$('logout').hidden=false;
+let note='';if(wantRemember){try{localStorage.setItem(KEY,token)}catch(_){note='（端末への保存に失敗）'}}else forget();status('取得済み '+items.length+' 枚（撮影 '+items.filter(x=>x.source==='capture').length+' / 設定画 '+items.filter(x=>x.source==='reference').length+'） / '+new Date().toLocaleTimeString()+note);selectFolder(oldPath)}
 catch(e){if(e.name!=='AbortError'&&session===epoch){status('一覧取得失敗：'+(e instanceof TypeError?'通信エラー':e.message));if($('gallery').hidden){forget();token='';$('login').hidden=false;$('logout').hidden=true}}}
 finally{if(session===epoch&&listAbort===controller){$('refresh').disabled=false;$('connect').disabled=false}}}
-function selectFolder(keepPath){const g=$('folder').value;visible=items.filter(x=>!g||x.group===g);$('files').replaceChildren(...visible.map((x,i)=>option(String(i),x.rel)));const n=visible.findIndex(x=>x.path===keepPath);show(n>=0?n:0)}
-async function show(n){if(!visible.length)return;index=Math.max(0,Math.min(visible.length-1,n));const item=visible[index],seq=++viewSeq,session=epoch;imageAbort?.abort();const controller=new AbortController();imageAbort=controller;$('prev').disabled=index===0;$('next').disabled=index===visible.length-1;$('counter').textContent=(index+1)+' / '+visible.length;$('name').textContent=item.rel;$('files').value=String(index);releaseImage();$('message').textContent='画像を取得中…';$('message').hidden=false;
+function selectFolder(keepPath){const g=$('folder').value;visible=filterItems(items,g);$('files').replaceChildren(...visible.map((x,i)=>option(String(i),x.label)));const n=visible.findIndex(x=>x.path===keepPath);show(n>=0?n:0)}
+async function show(n){if(!visible.length)return;index=Math.max(0,Math.min(visible.length-1,n));const item=visible[index],seq=++viewSeq,session=epoch;imageAbort?.abort();const controller=new AbortController();imageAbort=controller;$('prev').disabled=index===0;$('next').disabled=index===visible.length-1;$('counter').textContent=(index+1)+' / '+visible.length;$('name').textContent=item.label;$('files').value=String(index);releaseImage();$('message').textContent='画像を取得中…';$('message').hidden=false;
 try{const data=await request('/git/blobs/'+item.sha,controller.signal);if(session!==epoch||seq!==viewSeq||controller.signal.aborted)return;if(data.encoding!=='base64'||typeof data.content!=='string')throw new Error('画像形式を読み取れません');const bytes=Uint8Array.from(atob(data.content.replace(/\s/g,'')),c=>c.charCodeAt(0));objectUrl=URL.createObjectURL(new Blob([bytes],{type:mime[item.path.split('.').pop().toLowerCase()]}));$('photo').src=objectUrl;$('photo').hidden=false;$('message').hidden=true}
 catch(e){if(e.name!=='AbortError'&&session===epoch&&seq===viewSeq)$('message').textContent='画像取得失敗：'+e.message}}
 $('photo').addEventListener('error',()=>{if(!$('photo').hidden){$('photo').hidden=true;$('message').hidden=false;$('message').textContent='画像を表示できません'}});
